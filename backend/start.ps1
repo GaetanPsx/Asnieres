@@ -1,9 +1,3 @@
 ﻿$ErrorActionPreference = 'Stop'
 $repoRoot = Split-Path -Parent $PSScriptRoot
-$previousPythonPath = $env:PYTHONPATH
-try {
-    $env:PYTHONPATH = "$repoRoot$([IO.Path]::PathSeparator)$previousPythonPath"
-    & "$PSScriptRoot\venv\Scripts\python.exe" -m uvicorn app.main:app --app-dir $PSScriptRoot --reload --reload-dir $PSScriptRoot --reload-dir "$repoRoot\rag"
-} finally {
-    $env:PYTHONPATH = $previousPythonPath
-}
+& "$PSScriptRoot\venv\Scripts\python.exe" -m uvicorn backend.app.main:app --app-dir $repoRoot --reload --reload-dir "$PSScriptRoot\app" --reload-dir "$repoRoot\rag"

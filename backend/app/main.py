@@ -1,8 +1,10 @@
 ﻿import logging
 
+from typing import Annotated
+
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, StringConstraints
 
 logger = logging.getLogger(__name__)
 app = FastAPI()
@@ -17,7 +19,21 @@ app.add_middleware(
 
 
 class ChatRequest(BaseModel):
-    question: str
+    question: Annotated[str, StringConstraints(strict=True, strip_whitespace=True, min_length=1)]
+
+
+class ChatSource(BaseModel):
+    numero: int
+    section: str
+    titre: str
+    url: str
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    sources: list[ChatSource]
+    trouve: bool
+    duree_s: float
 
 
 def appeler_rag(question: str) -> dict:
@@ -38,15 +54,15 @@ def health():
 
 
 @app.post("/chat")
-def chat(request: ChatRequest):
+def chat(request: ChatRequest) -> ChatResponse:
     try:
         resultat = appeler_rag(request.question)
-        return {
-            "answer": resultat["reponse"],
-            "sources": resultat["sources"],
-            "trouve": resultat["trouve"],
-            "duree_s": resultat["duree_s"],
-        }
+        return ChatResponse(
+            answer=resultat["reponse"],
+            sources=resultat["sources"],
+            trouve=resultat["trouve"],
+            duree_s=resultat["duree_s"],
+        )
     except Exception as exc:
         logger.exception("Échec de l'appel au RAG")
         raise HTTPException(

@@ -1,158 +1,71 @@
-# Démarrage du backend
+# Backend du Guichet Citoyen IA
 
-Le backend du projet est développé en **Python avec FastAPI**.
+Les commandes ci-dessous s’exécutent dans PowerShell, depuis le dossier `backend/`.
 
-## Première installation
-
-Ces étapes sont à effectuer uniquement lors de la première utilisation du projet sur votre ordinateur.
-
-### 1. Se placer dans le dossier backend
-
-Depuis la racine du projet :
-
-```powershell
-cd backend
-```
-
-### 2. Créer l'environnement virtuel Python
+## Installer les dépendances
 
 ```powershell
 python -m venv venv
+.\venv\Scripts\python.exe -m pip install -r requirements.txt -r requirements-dev.txt
 ```
 
-Si la commande `python` n'est pas reconnue, essayer :
+Si nécessaire, utilisez `py` à la place de `python` pour créer l’environnement. Les dépendances du RAG sont incluses dans `requirements.txt`. Les dépendances de développement servent aux tests.
+
+## Démarrer PostgreSQL et préparer le corpus
+
+Démarrez Docker Desktop. Pour réutiliser un conteneur déjà configuré, lancez `docker start rag-db`. Le RAG attend par défaut une base locale sur `127.0.0.1:5433`. Si les paramètres de votre base diffèrent, définissez `RAG_DB_URL` dans la session PowerShell qui lance l’indexation et FastAPI.
+
+Si le conteneur n’existe pas encore, créez-le avec pgvector et un mot de passe local choisi pour cette base.
 
 ```powershell
-py -m venv venv
+$env:POSTGRES_PASSWORD = Read-Host 'Mot de passe PostgreSQL local'
+$encodedPassword = [uri]::EscapeDataString($env:POSTGRES_PASSWORD)
+$env:RAG_DB_URL = "postgresql://postgres:${encodedPassword}@127.0.0.1:5433/postgres?connect_timeout=5"
+docker run -d --name rag-db -p 127.0.0.1:5433:5432 -e POSTGRES_PASSWORD -v rag-db-data:/var/lib/postgresql/data pgvector/pgvector:pg16
+Remove-Item Env:POSTGRES_PASSWORD
 ```
 
-### 3. Activer l'environnement virtuel
-
-Sous Windows avec PowerShell :
+Sur une base neuve, attendez que `docker exec rag-db pg_isready -U postgres` indique que PostgreSQL accepte les connexions. Récupérez ensuite le corpus municipal et indexez-le. Vous pouvez passer cette étape si la base contient déjà le corpus.
 
 ```powershell
-.\venv\Scripts\Activate.ps1
+.\venv\Scripts\python.exe ..\rag\scrape.py
+.\venv\Scripts\python.exe ..\rag\ingest.py
+.\venv\Scripts\python.exe ..\rag\index.py
 ```
 
-Lorsque l'environnement est correctement activé, `(venv)` apparaît au début de la ligne du terminal.
+## Démarrer Ollama
 
-Exemple :
+Si vous utilisez le conteneur existant, lancez `docker start asnieres-ollama` et vérifiez la présence de `ministral-3:3b` avec `docker exec asnieres-ollama ollama list`. Si nécessaire, téléchargez-le avec `docker exec asnieres-ollama ollama pull ministral-3:3b`.
 
-```text
-(venv) PS C:\...\Asnieres\backend>
-```
+Avec une installation locale d’Ollama, lancez l’application ou `ollama serve` dans un autre terminal, puis exécutez `ollama pull ministral-3:3b`. Le service doit répondre sur `http://127.0.0.1:11434`. Le premier appel RAG peut télécharger et charger les modèles de recherche et de classement.
 
-### 4. Installer les dépendances du projet
-
-```powershell
-pip install -r requirements.txt
-```
-
-Cette étape installe les bibliothèques nécessaires au backend, notamment FastAPI et Uvicorn.
-
----
-
-## Démarrer le backend
-
-Une fois la première installation effectuée, il n'est plus nécessaire de refaire les étapes précédentes à chaque lancement.
-
-Se placer dans le dossier backend :
-
-```powershell
-cd backend
-```
-
-Puis lancer simplement :
+## Démarrer FastAPI
 
 ```powershell
 .\start.ps1
 ```
 
-Le script démarre automatiquement le backend.
-
-Lorsque le serveur est lancé, le terminal doit afficher une adresse similaire à :
-
-```text
-http://127.0.0.1:8000
-```
-
-Le backend est alors accessible dans le navigateur à l'adresse :
-
-```text
-http://127.0.0.1:8000
-```
-
-Pour vérifier que le backend fonctionne correctement :
-
-```text
-http://127.0.0.1:8000/health
-```
-
-La réponse attendue est :
-
-```json
-{
-  "status": "ok"
-}
-```
-
-La documentation interactive de l'API FastAPI est disponible à l'adresse :
-
-```text
-http://127.0.0.1:8000/docs
-```
-
-Cette interface permet de consulter et tester directement les différentes routes de l'API.
-
----
-
-## Arrêter le backend
-
-Dans le terminal où le backend est lancé, utiliser :
-
-```text
-Ctrl + C
-```
-
----
-
-## Quitter l'environnement virtuel
-
-Si nécessaire, pour sortir manuellement de l'environnement virtuel Python :
+Si la politique PowerShell bloque les fichiers `.ps1`, lancez directement Uvicorn depuis `backend/`.
 
 ```powershell
-deactivate
+.\venv\Scripts\python.exe -m uvicorn backend.app.main:app --app-dir .. --reload --reload-dir app --reload-dir ..\rag
 ```
 
----
+L’API écoute sur `http://127.0.0.1:8000` et autorise le frontend local `http://localhost:4200`.
 
-## Résumé
+| Endpoint | Résultat |
+| --- | --- |
+| `GET /` | Identification du service |
+| `GET /health` | HTTP 200 avec `{"status":"ok"}` lorsque FastAPI répond |
+| `POST /chat` | Accepte `{"question":"Quels sont les horaires de la mairie ?"}` et renvoie `answer`, `sources`, `trouve` et `duree_s` |
+| `GET /docs` | Documentation interactive et schémas de l’API |
 
-### Première utilisation
+Une question vide ou invalide produit un HTTP 422. Une recherche sans résultat produit un HTTP 200 avec `trouve: false` et `sources: []`. Si le moteur ne peut pas produire de réponse à cause d’une panne, l’API renvoie un HTTP 503 avec un message générique.
+
+## Lancer les tests
 
 ```powershell
-cd backend
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-.\start.ps1
+.\venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-### Utilisations suivantes
-
-```powershell
-cd backend
-.\start.ps1
-```
-
-Backend :
-
-```text
-http://127.0.0.1:8000
-```
-
-Documentation de l'API :
-
-```text
-http://127.0.0.1:8000/docs
-```
+Les tests simulent le RAG et peuvent tourner sans PostgreSQL ni Ollama.
