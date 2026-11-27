@@ -14,6 +14,7 @@ interface Suggestion {
 })
 export class ChatInputComponent {
   conversationStarted = input(false);
+  sending = input(false);
   prompt = signal('');
   submitted = output<string>();
 
@@ -62,7 +63,7 @@ export class ChatInputComponent {
 
   send() {
     const val = this.prompt().trim();
-    if (val) {
+    if (val && !this.sending()) {
       this.submitted.emit(val);
       this.prompt.set('');
     }
