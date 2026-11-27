@@ -21,7 +21,10 @@ Ensuite, on VÉRIFIE sa réponse (on ne fait pas confiance aveuglément au LLM) 
 import re
 import unicodedata
 
-from retrieve import MESSAGE_PAS_TROUVE, MODELE_LLM
+if __package__:
+    from .retrieve import MESSAGE_PAS_TROUVE, MODELE_LLM
+else:
+    from retrieve import MESSAGE_PAS_TROUVE, MODELE_LLM
 
 REFUS = "Je ne suis pas en mesure de vous aider sur ce point. Vous pouvez vous adresser à l'accueil de la mairie."
 REPLI = "Je n'ai pas trouvé cette information précise dans les documents de la mairie. Voici ce qu'ils indiquent :"

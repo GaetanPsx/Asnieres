@@ -20,7 +20,7 @@ from pgvector.psycopg import register_vector
 FICHIER_CHUNKS = Path(__file__).parent / "data" / "chunks" / "chunks.json"
 
 # Connexion à la base (le conteneur rag-db écoute sur le port 5433 de ton PC)
-DB_URL = os.getenv("RAG_DB_URL", "host=localhost port=5433 user=postgres password=rag dbname=postgres")
+DB_URL = os.getenv("RAG_DB_URL", "host=127.0.0.1 port=5433 user=postgres password=rag dbname=postgres connect_timeout=5")
 
 # Modèle d'embedding : le MÊME devra être utilisé pour vectoriser les questions (retrieve.py)
 MODELE_EMBEDDING = "intfloat/multilingual-e5-base"   # vecteurs de dimension 768

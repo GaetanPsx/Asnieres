@@ -23,8 +23,12 @@ import json
 import sys
 import time
 
-from generate import REFUS, generer
-from retrieve import modeles, rechercher
+if __package__:
+    from .generate import REFUS, generer
+    from .retrieve import modeles, rechercher
+else:  # Exécution directe : python rag.py
+    from generate import REFUS, generer
+    from retrieve import modeles, rechercher
 
 
 def repondre(question: str) -> dict:
