@@ -86,7 +86,7 @@
       <button 
         type="button" 
         (click)="send()"
-        [disabled]="!prompt().trim()"
+        [disabled]="sending() || !prompt().trim()"
         class="p-2 bg-blue-700 disabled:bg-slate-200 text-white disabled:text-slate-400 rounded-xl transition cursor-pointer disabled:cursor-not-allowed">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 12h14M12 5l7 7-7 7"/>

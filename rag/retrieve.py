@@ -24,7 +24,10 @@ import psycopg
 from pgvector.psycopg import register_vector
 
 # On réutilise la config d'index.py : c'est OBLIGATOIREMENT le même modèle d'embedding
-from index import DB_URL, DEVICE, MODELE_EMBEDDING
+if __package__:
+    from .index import DB_URL, DEVICE, MODELE_EMBEDDING
+else:  # Exécution directe : python retrieve.py
+    from index import DB_URL, DEVICE, MODELE_EMBEDDING
 
 MODELE_RERANKER = "BAAI/bge-reranker-v2-m3"   # multilingue, ~2,3 Go téléchargés au 1er lancement
 # Alternative plus légère (~0,5 Go) si ton disque est plein : "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
